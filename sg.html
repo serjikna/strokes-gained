@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SG Tracker">
+<title>SG Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛳</text></svg>">
+<style>
+:root {
+  --bg:#0b1a0d; --sur:#12240f; --card:#172e14; --brd:#253d22;
+  --txt:#e4dcc4; --mut:#7a9270; --gld:#c8a84b; --grn:#5cb860;
+  --red:#d45f5f; --wht:#f2ead6;
+  --sb: env(safe-area-inset-bottom, 0px);
+  --st: env(safe-area-inset-top, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--txt)}
+body{font-family:ui-monospace,'SF Mono',Menlo,'Courier New',monospace;overscroll-behavior:none}
+#app{min-height:100dvh;max-width:480px;margin:0 auto}
+
+/* ── Header ── */
+.hdr{background:var(--sur);border-bottom:1px solid var(--brd);
+  padding:calc(12px + var(--st)) 20px 12px;
+  display:flex;align-items:center;gap:10px;
+  position:sticky;top:0;z-index:50}
+.hdr-back{background:none;border:none;color:var(--gld);font-size:26px;
+  cursor:pointer;padding:2px 10px 2px 0;line-height:1;font-family:inherit}
+
+/* ── Typography ── */
+.t-lg{font-family:Georgia,'Times New Roman',serif;font-size:26px;color:var(--gld)}
+.t-md{font-family:Georgia,'Times New Roman',serif;font-size:20px;color:var(--gld)}
+.lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+
+/* ── Buttons ── */
+.btn{border:none;border-radius:8px;padding:16px 20px;font-size:15px;font-weight:700;
+  cursor:pointer;font-family:inherit;letter-spacing:.05em;touch-action:manipulation;
+  width:100%;display:block}
+.btn-gold{background:var(--gld);color:var(--bg)}
+.btn-green{background:var(--grn);color:var(--bg)}
+.btn-out{background:var(--card);color:var(--mut);border:1px solid var(--brd)}
+.btn-sm{background:var(--card);color:var(--mut);border:1px solid var(--brd);
+  border-radius:6px;padding:10px 14px;font-size:12px;font-weight:700;
+  cursor:pointer;font-family:inherit;touch-action:manipulation}
+.btn:disabled,.btn-sm:disabled{opacity:.4;pointer-events:none}
+
+/* ── Pills ── */
+.pill{border-radius:6px;padding:12px 6px;font-size:12px;font-weight:700;
+  cursor:pointer;font-family:inherit;touch-action:manipulation;
+  text-align:center;border:1px solid var(--brd);background:var(--sur);color:var(--mut)}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--brd);border-radius:10px}
+.round-card{background:var(--card);border:1px solid var(--brd);border-radius:10px;
+  padding:14px 16px;margin-bottom:10px;
+  display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.shot-card{background:var(--card);border:1px solid var(--brd);border-radius:10px;
+  padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
+.shot-seq{border-radius:5px;width:28px;height:28px;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;color:#0b1a0d}
+.shot-del{background:none;border:none;color:var(--mut);cursor:pointer;
+  font-size:20px;padding:0 4px;flex-shrink:0;font-family:inherit;line-height:1}
+
+/* ── Bottom bar ── */
+.btmbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;background:var(--sur);border-top:1px solid var(--brd);
+  padding:12px 16px calc(14px + var(--sb));display:flex;gap:10px;z-index:50}
+.btmbar .btn{flex:1}
+
+/* ── Modal ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;
+  display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--sur);border-radius:16px 16px 0 0;
+  padding:20px 20px calc(28px + var(--sb));max-height:92dvh;overflow-y:auto}
+
+/* ── Pin bar ── */
+.pinbar{background:var(--sur);border-bottom:1px solid var(--brd);
+  padding:10px 20px;display:flex;justify-content:space-between;align-items:center}
+
+/* ── Hole nav ── */
+.holenav{padding:10px 20px;border-bottom:1px solid var(--brd);
+  display:flex;justify-content:space-between;align-items:center}
+.nav-btn{background:var(--card);border:1px solid var(--brd);color:var(--mut);
+  border-radius:5px;padding:7px 12px;font-size:13px;cursor:pointer;
+  font-family:inherit;touch-action:manipulation}
+.nav-btn:disabled{opacity:.3;pointer-events:none}
+
+/* ── Par buttons ── */
+.par-sel{display:flex;gap:4px}
+.par-btn{background:var(--card);border:1px solid var(--brd);color:var(--mut);
+  border-radius:5px;width:30px;height:30px;font-size:13px;font-weight:700;
+  cursor:pointer;font-family:inherit;touch-action:manipulation}
+.par-btn.on{background:var(--gld);color:var(--bg);border-color:var(--gld)}
+
+/* ── SG bars ── */
+.sg-row{margin-bottom:18px}
+.sg-lrow{display:flex;justify-content:space-between;margin-bottom:5px}
+.sg-track{background:var(--card);border-radius:4px;height:8px;overflow:hidden;position:relative}
+.sg-mid{position:absolute;top:0;left:50%;width:1px;height:100%;background:var(--brd)}
+.sg-fill{position:absolute;top:0;height:100%;border-radius:4px}
+
+/* ── Scorecard ── */
+.scgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.sccell{border:1px solid var(--brd);border-radius:4px;padding:7px 2px;text-align:center}
+
+/* ── Stat grid ── */
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--brd)}
+.statcell{background:var(--card);padding:16px 8px;text-align:center}
+.statval{color:var(--wht);font-size:24px;font-weight:700}
+.statlbl{color:var(--mut);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+
+/* ── Misc ── */
+.content{padding:20px 20px calc(120px + var(--sb))}
+.empty{text-align:center;color:var(--mut);font-size:13px;padding:20px 0}
+.tipbox{background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:16px}
+.tip-t{color:var(--gld);font-size:11px;font-weight:700;letter-spacing:.1em;margin-bottom:8px}
+.tip-i{color:var(--mut);font-size:12px;line-height:1.9}
+.input{width:100%;background:var(--card);border:1px solid var(--brd);color:var(--wht);
+  padding:16px;font-size:16px;border-radius:8px;font-family:inherit;outline:none}
+.input:focus{border-color:var(--gld)}
+.toast{position:fixed;bottom:calc(90px + var(--sb));left:50%;
+  transform:translateX(-50%);padding:11px 22px;border-radius:20px;
+  font-size:13px;font-weight:700;z-index:9999;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.legend-dot{width:10px;height:10px;border:1px solid var(--brd);border-radius:2px;display:inline-block}
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════════
+const CLUBS = ['Driver','3W','5W','4H','5H','3i','4i','5i','6i','7i','8i','9i','PW','GW','SW','LW','Putter'];
+const LIES  = [
+  {id:'tee',     label:'Tee',     color:'#5aab5e'},
+  {id:'fairway', label:'Fairway', color:'#4c9e50'},
+  {id:'rough',   label:'Rough',   color:'#2a7a30'},
+  {id:'bunker',  label:'Bunker',  color:'#c8a84b'},
+  {id:'fringe',  label:'Fringe',  color:'#7dbf80'},
+  {id:'green',   label:'Green',   color:'#a0d4a3'},
+  {id:'penalty', label:'Penalty', color:'#d45f5f'},
+];
+const SG_CATS = ['Off the Tee','Approach','Around Green','Putting'];
+
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const S = {
+  view:'home', rounds:[], round:null, holeIdx:0,
+  gps:false, modal:false, pendingGps:null,
+  modalLie:null, modalClub:null,
+  courseName:'', toast:null, toastTimer:null,
+};
+
+// ══════════════════════════════════════════════════════════════
+// STORAGE  –  localStorage with graceful fallback
+// ══════════════════════════════════════════════════════════════
+function lsLoad() {
+  try { return JSON.parse(localStorage.getItem('sg_rounds_v1') || '[]'); }
+  catch(e) { return []; }
+}
+function lsSave(rounds) {
+  try { localStorage.setItem('sg_rounds_v1', JSON.stringify(rounds)); }
+  catch(e) { console.warn('Storage unavailable:', e); }
+}
+// Upsert active round into S.rounds and persist after every meaningful change
+function autoSave() {
+  if (!S.round) return;
+  const all = [...S.rounds];
+  const i = all.findIndex(r => r.id === S.round.id);
+  i >= 0 ? (all[i] = S.round) : all.unshift(S.round);
+  lsSave(all);
+  S.rounds = all;
+}
+
+// ══════════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════════
+const gid = () => Math.random().toString(36).slice(2,9);
+const esc = s => String(s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const sgFmt = n => n == null ? '—' : (n >= 0 ? '+' : '') + n.toFixed(2);
+const lieColor = id => LIES.find(l => l.id === id)?.color ?? '#7a9270';
+const sgStyle  = n => n == null ? '' : `color:${n >= 0 ? 'var(--grn)' : 'var(--red)'}`;
+
+function haversineYards(lat1,lon1,lat2,lon2) {
+  const R=6371000, r=x=>x*Math.PI/180;
+  const dLat=r(lat2-lat1), dLon=r(lon2-lon1);
+  const a=Math.sin(dLat/2)**2+Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(dLon/2)**2;
+  return Math.round(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))*1.09361);
+}
+
+// ══════════════════════════════════════════════════════════════
+// SG MATH  –  scratch golfer expected strokes baseline
+// ══════════════════════════════════════════════════════════════
+function getBaseline(lie, dist) {
+  if (lie === 'tee') return null;
+  if (lie === 'green') {
+    const t = [[2,1.0],[4,1.2],[7,1.45],[10,1.6],[15,1.75],[20,1.85],[30,2.0],[40,2.1],[999,2.2]];
+    return t.find(([d]) => dist <= d)[1];
+  }
+  let b;
+  if      (dist<10)  b=1.50; else if (dist<30)  b=2.10; else if (dist<50)  b=2.35;
+  else if (dist<75)  b=2.55; else if (dist<100) b=2.70; else if (dist<125) b=2.85;
+  else if (dist<150) b=2.98; else if (dist<175) b=3.12; else if (dist<200) b=3.25;
+  else if (dist<225) b=3.40; else if (dist<250) b=3.55; else if (dist<300) b=3.75;
+  else b=3.95;
+  const adj = {fairway:0, fringe:0.1, rough:0.28, bunker:0.48, penalty:0.75};
+  return +((b + (adj[lie] ?? 0.15)).toFixed(2));
+}
+function getSGCat(lie, dist) {
+  if (lie === 'tee')             return 'Off the Tee';
+  if (lie === 'green')           return 'Putting';
+  if (dist != null && dist <= 30) return 'Around Green';
+  return 'Approach';
+}
+
+// ══════════════════════════════════════════════════════════════
+// GPS
+// ══════════════════════════════════════════════════════════════
+function getGPS() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) { rej(new Error('no-gps')); return; }
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy)}),
+      e => rej(e),
+      {enableHighAccuracy:true, timeout:12000, maximumAge:0}
+    );
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════
+function toast(msg, type='ok') {
+  if (S.toastTimer) clearTimeout(S.toastTimer);
+  S.toast = {msg, type};
+  const el = document.getElementById('toast');
+  const bg = type === 'err' ? 'var(--red)' : 'var(--grn)';
+  if (el) { el.textContent = msg; el.style.background = bg; }
+  else {
+    const t = document.createElement('div');
+    t.id = 'toast'; t.className = 'toast';
+    t.style.cssText = `background:${bg};color:#0b1a0d`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+  }
+  S.toastTimer = setTimeout(() => { document.getElementById('toast')?.remove(); S.toast = null; }, 2500);
+}
+
+// ══════════════════════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════════════════════
+const hole = ()    => S.round.holes[S.holeIdx];
+const setHole = h  => { S.round.holes[S.holeIdx] = h; };
+
+function startRound() {
+  S.round = {
+    id: gid(), date: new Date().toISOString(),
+    courseName: S.courseName.trim() || 'Course',
+    holes: Array.from({length:18},(_,i)=>({number:i+1,par:4,pin:null,shots:[],done:false}))
+  };
+  S.holeIdx = 0; S.view = 'hole';
+  autoSave(); render();
+}
+
+async function captureShot() {
+  S.gps = true; render();
+  try {
+    const pos = await getGPS();
+    S.pendingGps = pos;
+    S.modalLie  = hole().shots.length === 0 ? 'tee' : null;
+    S.modalClub = null;
+    S.modal = true; S.gps = false; render();
+  } catch(e) {
+    S.gps = false;
+    toast('GPS failed — allow Location in Safari Settings', 'err');
+  }
+}
+
+async function capturePin() {
+  S.gps = true; render();
+  try {
+    const pos = await getGPS();
+    const h = hole();
+    h.pin = pos;
+    h.shots = h.shots.map(s => ({
+      ...s,
+      distToPin: haversineYards(s.loc.lat, s.loc.lng, pos.lat, pos.lng)
+    }));
+    setHole(h); autoSave(); S.gps = false;
+    toast('📍 Pin set!');
+  } catch(e) {
+    S.gps = false;
+    toast('GPS failed', 'err');
+  }
+}
+
+function saveShot(lie, club) {
+  const h    = hole();
+  const shots = [...h.shots];
+  const prev  = shots[shots.length - 1];
+  const pos   = S.pendingGps;
+
+  const distToPin  = h.pin ? haversineYards(pos.lat,pos.lng,h.pin.lat,h.pin.lng) : null;
+  const distTravel = prev  ? haversineYards(prev.loc.lat,prev.loc.lng,pos.lat,pos.lng) : null;
+
+  // Finalise SG on the previous shot now we know where it finished
+  if (prev && prev.distToPin != null && distToPin != null) {
+    const sb = getBaseline(prev.lie, prev.distToPin);
+    const eb = getBaseline(lie, distToPin);
+    if (sb && eb) shots[shots.length-1] = {...prev, sg:+(sb-eb-1).toFixed(2)};
+  }
+
+  shots.push({
+    id:gid(), seq:shots.length+1,
+    loc:pos, time:new Date().toISOString(),
+    lie, club, distToPin, distTravel,
+    sgCat: getSGCat(lie, distToPin), sg:null
+  });
+
+  h.shots = shots; setHole(h); autoSave();
+  S.modal = false; S.pendingGps = null;
+  toast(`Shot ${shots.length} saved ✓`);
+}
+
+function completeHole() {
+  const h    = hole();
+  const shots = [...h.shots];
+  // Finalise the last shot (ends at hole = 0 distance)
+  if (shots.length > 0) {
+    const last = shots[shots.length-1];
+    const bl = getBaseline(last.lie, last.distToPin ?? 0);
+    if (bl) shots[shots.length-1] = {...last, sg:+(bl - 0 - 1).toFixed(2)};
+  }
+  h.shots = shots; h.done = true; setHole(h); autoSave();
+  if (S.holeIdx < 17) {
+    S.holeIdx++; toast(`Hole ${h.number} complete ✓`);
+  } else {
+    S.view = 'summary'; render();
+  }
+}
+
+function deleteShot(id) {
+  const h = hole();
+  h.shots = h.shots.filter(s => s.id !== id);
+  setHole(h); autoSave(); render();
+}
+
+// ── Export / Import ──────────────────────────────────────────
+function exportRounds() {
+  const json = JSON.stringify(S.rounds, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `sg-rounds-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+  toast('Rounds exported ✓');
+}
+
+function importRounds(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('not array');
+      // Merge by id — incoming round wins on conflict
+      const map = new Map(S.rounds.map(r => [r.id, r]));
+      data.forEach(r => map.set(r.id, r));
+      const merged = [...map.values()].sort((a,b) => new Date(b.date)-new Date(a.date));
+      lsSave(merged); S.rounds = merged;
+      toast(`Imported — ${merged.length} round${merged.length!==1?'s':''} total`);
+      render();
+    } catch(e) { toast('Invalid file — use an exported .json', 'err'); }
+  };
+  reader.readAsText(file);
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDER HELPERS
+// ══════════════════════════════════════════════════════════════
+function scoreColor(shots, par) {
+  if (!shots) return 'var(--card)';
+  const d = shots - par;
+  if (d <= -2) return '#1a5c3a';
+  if (d === -1) return '#1e7044';
+  if (d === 0)  return 'var(--card)';
+  if (d === 1)  return '#5a2828';
+  return '#7a1e1e';
+}
+
+// ══════════════════════════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════════════════════════
+
+// ── HOME ────────────────────────────────────────────────────
+function renderHome() {
+  const inProgress = S.rounds.find(r =>
+    r.holes.some(h=>h.shots.length>0) && !r.holes.every(h=>h.done)
+  );
+
+  const list = S.rounds.length === 0
+    ? `<div class="empty">No rounds yet — tap Start to begin</div>`
+    : S.rounds.map(r => {
+        const shots  = r.holes.reduce((a,h)=>a+h.shots.length, 0);
+        const par    = r.holes.reduce((a,h)=>a+h.par, 0);
+        const done   = r.holes.filter(h=>h.done).length;
+        const toPar  = done > 0 ? shots - par : null;
+        const parStr = toPar == null ? '—' : (toPar>=0?'+':'')+toPar;
+        const badge  = !r.holes.every(h=>h.done)
+          ? `<span style="color:var(--grn);font-size:10px;margin-left:6px">● IN PROGRESS</span>` : '';
+        const date   = new Date(r.date).toLocaleDateString('en-CA',
+          {month:'short',day:'numeric',year:'numeric'});
+        return `
+          <div class="round-card" data-a="view-round" data-id="${r.id}">
+            <div style="min-width:0">
+              <div style="font-weight:700;color:var(--wht);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                ${esc(r.courseName)}${badge}
+              </div>
+              <div style="color:var(--mut);font-size:11px;margin-top:3px">${date} · ${done}/18 holes</div>
+            </div>
+            <div style="flex-shrink:0;text-align:right;padding-left:12px">
+              <div style="color:var(--wht);font-size:22px;font-weight:700">${shots||'—'}</div>
+              <div style="color:var(--mut);font-size:11px">${parStr}</div>
+            </div>
+          </div>`;
+      }).join('');
+
+  return `
+    <div>
+      <div class="hdr" style="flex-direction:column;align-items:flex-start;padding-top:calc(24px + var(--st));padding-bottom:18px">
+        <div class="t-lg">⛳ SG Tracker</div>
+        <div style="color:var(--mut);font-size:12px;margin-top:4px">GPS Strokes Gained</div>
+      </div>
+      <div class="content">
+
+        ${inProgress ? `
+          <div style="background:#0e2711;border:1px solid var(--grn);border-radius:10px;
+            padding:14px 16px;margin-bottom:16px;
+            display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="color:var(--grn);font-size:11px;font-weight:700;letter-spacing:.05em">IN PROGRESS</div>
+              <div style="color:var(--wht);font-size:14px;margin-top:3px">${esc(inProgress.courseName)}</div>
+            </div>
+            <button class="btn-sm" style="color:var(--grn);border-color:var(--grn)"
+              data-a="resume-round" data-id="${inProgress.id}">RESUME →</button>
+          </div>` : ''}
+
+        <button class="btn btn-gold" data-a="new-round">+ START NEW ROUND</button>
+
+        <div style="margin-top:18px;margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn-sm" data-a="export"
+            ${S.rounds.length===0?'disabled':''}>↑ Export All Rounds</button>
+          <label class="btn-sm" style="cursor:pointer">
+            ↓ Import Rounds
+            <input type="file" accept=".json" id="importFile" style="display:none">
+          </label>
+        </div>
+
+        ${S.rounds.length > 0 ? `<div class="lbl" style="margin-bottom:12px">Round History</div>` : ''}
+        ${list}
+
+        <div class="tipbox" style="margin-top:28px">
+          <div class="tip-t">WHERE YOUR DATA LIVES</div>
+          <div class="tip-i">Rounds are saved in Safari's storage on this device. They persist through restarts and iOS updates.</div>
+          <div class="tip-i" style="margin-top:8px;color:var(--gld)">
+            ⚠ Export before clearing Safari data — that wipes everything.
+          </div>
+          <div class="tip-i" style="margin-top:8px">
+            Exports save a .json file to Files (iCloud Drive). Import it back anytime to restore, or move it to any device.
+          </div>
+        </div>
+
+        <div class="tipbox" style="margin-top:14px">
+          <div class="tip-t">📱 SAVE TO HOME SCREEN</div>
+          <div class="tip-i">Safari → Share ⎋ → Add to Home Screen</div>
+          <div class="tip-i">Then allow Location when first prompted</div>
+        </div>
+
+      </div>
+    </div>`;
+}
+
+// ── SETUP ───────────────────────────────────────────────────
+function renderSetup() {
+  return `
+    <div>
+      <div class="hdr">
+        <button class="hdr-back" data-a="back">‹</button>
+        <div class="t-md">New Round</div>
+      </div>
+      <div class="content">
+        <div class="lbl" style="margin-bottom:10px">Course Name</div>
+        <input id="courseInput" class="input"
+          placeholder="e.g. Pebble Beach" value="${esc(S.courseName)}">
+        <div style="color:var(--mut);font-size:12px;margin-top:8px">Leave blank to skip</div>
+
+        <button class="btn btn-gold" style="margin-top:28px" data-a="start-round">
+          TEE IT UP →
+        </button>
+
+        <div class="tipbox" style="margin-top:28px">
+          <div class="tip-t">TRACKING WORKFLOW</div>
+          <div class="tip-i">1. Walk to your ball → tap CAPTURE SHOT</div>
+          <div class="tip-i">2. Select lie type and club → save</div>
+          <div class="tip-i">3. When you reach the flagstick → tap SET PIN</div>
+          <div class="tip-i">4. Finish the hole → tap HOLE ✓</div>
+          <div class="tip-i">5. Par (3/4/5) is in the top-right corner</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ── HOLE ────────────────────────────────────────────────────
+function renderHole() {
+  const h     = hole();
+  const shots = h.shots;
+
+  const shotList = shots.length === 0
+    ? `<div class="empty">Walk to your ball and tap CAPTURE SHOT</div>`
+    : shots.map(s => `
+        <div class="shot-card">
+          <div class="shot-seq" style="background:${lieColor(s.lie)}">${s.seq}</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <span style="color:var(--wht);font-weight:700;font-size:13px">${esc(s.club||'—')}</span>
+                <span style="color:${lieColor(s.lie)};font-size:11px;margin-left:8px">${s.lie}</span>
+              </div>
+              <div style="text-align:right;flex-shrink:0;padding-left:10px">
+                ${s.distToPin!=null ? `<div style="color:var(--gld);font-size:12px;font-weight:700">${s.distToPin}y to pin</div>` : ''}
+                ${s.distTravel!=null ? `<div style="color:var(--mut);font-size:11px">${s.distTravel}y carry</div>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px">
+              <span style="color:var(--mut);font-size:11px">${s.sgCat||''}</span>
+              ${s.sg!=null ? `<span style="font-size:11px;font-weight:700;${sgStyle(s.sg)}">SG: ${sgFmt(s.sg)}</span>` : ''}
+            </div>
+          </div>
+          <button class="shot-del" data-a="delete-shot" data-id="${s.id}">×</button>
+        </div>`).join('');
+
+  return `
+    <div>
+      <div class="hdr">
+        <button class="hdr-back" data-a="back">‹</button>
+        <div style="flex:1">
+          <div class="t-md">Hole ${h.number}</div>
+          <div style="color:var(--mut);font-size:11px;margin-top:1px">
+            ${shots.length} shot${shots.length!==1?'s':''} · Par ${h.par}
+          </div>
+        </div>
+        <div class="par-sel">
+          ${[3,4,5].map(p =>
+            `<button class="par-btn${h.par===p?' on':''}" data-a="set-par" data-par="${p}">${p}</button>`
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="pinbar">
+        <div style="font-size:12px;color:${h.pin?'var(--grn)':'var(--mut)'}">
+          ${h.pin ? '📍 Pin set' : '📍 Pin not set'}
+        </div>
+        <button class="btn-sm"
+          style="${h.pin?'':'color:var(--grn);border-color:var(--grn)'}"
+          data-a="set-pin" ${S.gps?'disabled':''}>
+          ${S.gps ? '⏳ GPS…' : h.pin ? '↺ Reset Pin' : 'SET PIN HERE'}
+        </button>
+      </div>
+
+      <div class="holenav">
+        <button class="nav-btn" data-a="prev-hole" ${S.holeIdx===0?'disabled':''}>
+          ← H${S.holeIdx}
+        </button>
+        <span style="color:var(--mut);font-size:12px">HOLE ${h.number} / 18</span>
+        <button class="nav-btn" data-a="next-hole" ${S.holeIdx===17?'disabled':''}>
+          H${S.holeIdx+2} →
+        </button>
+      </div>
+
+      <div style="padding:16px 20px">${shotList}</div>
+
+      <div class="btmbar">
+        <button class="btn btn-gold" style="flex:3;padding:18px;font-size:15px"
+          data-a="capture-shot" ${S.gps?'disabled':''}>
+          ${S.gps ? '⏳ Getting GPS…' : '📍 CAPTURE SHOT'}
+        </button>
+        <button class="btn btn-out" style="flex:2;padding:18px;font-size:13px"
+          data-a="complete-hole">
+          HOLE ✓
+        </button>
+      </div>
+    </div>`;
+}
+
+// ── SHOT MODAL ──────────────────────────────────────────────
+function renderShotModal() {
+  const seq = hole().shots.length + 1;
+  const acc = S.pendingGps?.acc ?? '?';
+  return `
+    <div class="overlay" id="shotModal">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <div class="t-md">Shot ${seq}</div>
+            <div style="color:var(--mut);font-size:11px;margin-top:3px">📍 GPS ±${acc}m</div>
+          </div>
+          <button style="background:var(--card);border:1px solid var(--brd);color:var(--mut);
+            border-radius:6px;padding:8px 14px;cursor:pointer;font-size:13px;font-family:inherit"
+            data-a="cancel-modal">Cancel</button>
+        </div>
+
+        <div class="lbl" style="margin-bottom:10px">Lie Type</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:24px">
+          ${LIES.map(l => `
+            <button class="pill" data-a="set-lie" data-lie="${l.id}"
+              style="${S.modalLie===l.id
+                ? `background:${l.color};color:#0b1a0d;border-color:${l.color}`
+                : ''}">
+              ${l.label}
+            </button>`).join('')}
+        </div>
+
+        <div class="lbl" style="margin-bottom:10px">Club <span style="color:var(--mut);font-size:10px;text-transform:none;letter-spacing:0">(optional)</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
+          ${CLUBS.map(c => `
+            <button class="pill" data-a="set-club" data-club="${esc(c)}"
+              style="${S.modalClub===c
+                ? 'background:var(--grn);color:#0b1a0d;border-color:var(--grn)'
+                : ''}">
+              ${esc(c)}
+            </button>`).join('')}
+        </div>
+
+        <button class="btn ${S.modalLie ? 'btn-gold' : 'btn-out'}"
+          data-a="save-shot" ${S.modalLie ? '' : 'disabled'}
+          style="${S.modalLie ? '' : 'opacity:.5'}">
+          SAVE SHOT ${seq}
+        </button>
+      </div>
+    </div>`;
+}
+
+// ── SUMMARY ─────────────────────────────────────────────────
+function renderSummary() {
+  const r       = S.round;
+  const allShots = r.holes.reduce((a,h)=>a+h.shots.length, 0);
+  const allPar   = r.holes.reduce((a,h)=>a+h.par, 0);
+  const done     = r.holes.filter(h=>h.done).length;
+  const toPar    = done > 0 ? allShots - allPar : null;
+  const toParStr = toPar == null ? '—' : (toPar>=0?'+':'')+toPar;
+  const date     = new Date(r.date).toLocaleDateString('en-CA',
+    {weekday:'short',month:'short',day:'numeric'});
+
+  // Aggregate SG
+  const sgMap = {};
+  SG_CATS.forEach(c => sgMap[c] = 0);
+  r.holes.forEach(h => h.shots.forEach(s => {
+    if (s.sg != null && s.sgCat) sgMap[s.sgCat] = +((sgMap[s.sgCat]||0)+s.sg).toFixed(2);
+  }));
+  const totalSG  = +Object.values(sgMap).reduce((a,v)=>a+v,0).toFixed(2);
+  const barMax   = Math.max(...Object.values(sgMap).map(Math.abs), 0.5);
+
+  const sgBars = SG_CATS.map(cat => {
+    const v   = sgMap[cat] || 0;
+    const pos = v >= 0;
+    const pct = Math.abs(v) / barMax * 50;
+    return `
+      <div class="sg-row">
+        <div class="sg-lrow">
+          <span style="font-size:13px">${cat}</span>
+          <span style="font-size:14px;font-weight:700;${sgStyle(v)}">${sgFmt(v)}</span>
+        </div>
+        <div class="sg-track">
+          <div class="sg-mid"></div>
+          <div class="sg-fill" style="
+            width:${pct}%;
+            left:${pos ? 50 : 50-pct}%;
+            background:${pos?'var(--grn)':'var(--red)'};
+          "></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const scCard = (holes) => `
+    <div class="scgrid" style="margin-bottom:6px">
+      ${holes.map(h => `
+        <div class="sccell" style="background:${scoreColor(h.shots.length, h.par)}">
+          <div style="font-size:9px;color:var(--mut)">${h.number}</div>
+          <div style="font-size:14px;font-weight:700;color:var(--wht);margin-top:2px">
+            ${h.shots.length || '·'}
+          </div>
+        </div>`).join('')}
+    </div>`;
+
+  const inProg = !r.holes.every(h=>h.done);
+
+  return `
+    <div>
+      <div class="hdr">
+        <button class="hdr-back" data-a="back">‹</button>
+        <div style="flex:1">
+          <div class="t-md">${esc(r.courseName)}</div>
+          <div style="color:var(--mut);font-size:11px;margin-top:2px">${date}</div>
+        </div>
+        ${inProg
+          ? `<button class="btn-sm" style="color:var(--grn);border-color:var(--grn)"
+               data-a="resume-round" data-id="${r.id}">RESUME →</button>`
+          : ''}
+      </div>
+
+      <div class="statgrid" style="margin-bottom:1px">
+        ${[['SCORE',allShots||'—'],['TO PAR',toParStr],['HOLES',done+'/18']].map(([l,v]) => `
+          <div class="statcell">
+            <div class="statlbl">${l}</div>
+            <div class="statval">${v}</div>
+          </div>`).join('')}
+      </div>
+
+      <div style="padding:20px">
+        <div class="lbl" style="margin-bottom:14px">Strokes Gained vs Scratch</div>
+        ${sgBars}
+        <div style="border-top:1px solid var(--brd);padding-top:14px;
+          display:flex;justify-content:space-between;margin-top:4px">
+          <span style="color:var(--mut);font-size:13px">Total SG</span>
+          <span style="font-size:16px;font-weight:700;${sgStyle(totalSG)}">${sgFmt(totalSG)}</span>
+        </div>
+      </div>
+
+      <div style="padding:0 20px 20px">
+        <div class="lbl" style="margin-bottom:10px">Holes 1–9</div>
+        ${scCard(r.holes.slice(0,9))}
+        <div class="lbl" style="margin-bottom:10px;margin-top:14px">Holes 10–18</div>
+        ${scCard(r.holes.slice(9,18))}
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px">
+          ${[['Eagle+','#1a5c3a'],['Birdie','#1e7044'],['Par','var(--card)'],['Bogey','#5a2828'],['Dbl+','#7a1e1e']].map(([l,c]) => `
+            <div style="display:flex;gap:5px;align-items:center">
+              <span class="legend-dot" style="background:${c}"></span>
+              <span style="color:var(--mut);font-size:10px">${l}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div style="padding:0 20px 40px">
+        <hr style="border:none;border-top:1px solid var(--brd);margin-bottom:16px">
+        <button class="btn btn-out" data-a="export" style="font-size:13px;padding:14px">
+          ↑ Export All Rounds to Files
+        </button>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDER DISPATCHER
+// ══════════════════════════════════════════════════════════════
+function render() {
+  let html = '';
+  switch(S.view) {
+    case 'home':    html = renderHome();    break;
+    case 'setup':   html = renderSetup();   break;
+    case 'hole':    html = renderHole();    break;
+    case 'summary': html = renderSummary(); break;
+  }
+  if (S.modal) html += renderShotModal();
+
+  document.getElementById('app').innerHTML = html;
+
+  // Post-render DOM bindings
+  const ci = document.getElementById('courseInput');
+  if (ci) {
+    ci.focus();
+    ci.addEventListener('input', e => { S.courseName = e.target.value; });
+  }
+  const fi = document.getElementById('importFile');
+  if (fi) {
+    fi.addEventListener('change', e => {
+      if (e.target.files[0]) importRounds(e.target.files[0]);
+    });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// EVENT DELEGATION  –  single listener on document
+// ══════════════════════════════════════════════════════════════
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el) return;
+  const a  = el.dataset.a;
+
+  switch(a) {
+    case 'new-round':
+      S.view='setup'; S.courseName=''; render(); break;
+
+    case 'back':
+      S.view='home'; S.round=null; render(); break;
+
+    case 'start-round':
+      startRound(); break;
+
+    case 'capture-shot':
+      captureShot(); break;
+
+    case 'set-pin':
+      capturePin(); break;
+
+    case 'complete-hole':
+      completeHole(); break;
+
+    case 'cancel-modal':
+      S.modal=false; S.pendingGps=null; render(); break;
+
+    case 'export':
+      exportRounds(); break;
+
+    case 'view-round': {
+      const r = S.rounds.find(r => r.id === el.dataset.id);
+      if (r) { S.round=r; S.view='summary'; render(); }
+      break;
+    }
+    case 'resume-round': {
+      const r = S.rounds.find(r => r.id === el.dataset.id);
+      if (r) {
+        S.round=r; S.view='hole';
+        const i = r.holes.findIndex(h => !h.done);
+        S.holeIdx = i >= 0 ? i : 17;
+        render();
+      }
+      break;
+    }
+    case 'set-par': {
+      const h=hole(); h.par=parseInt(el.dataset.par);
+      setHole(h); render(); break;
+    }
+    case 'delete-shot':
+      deleteShot(el.dataset.id); break;
+
+    case 'prev-hole':
+      if (S.holeIdx>0) { S.holeIdx--; render(); } break;
+
+    case 'next-hole':
+      if (S.holeIdx<17) { S.holeIdx++; render(); } break;
+
+    case 'set-lie':
+      S.modalLie=el.dataset.lie; render(); break;
+
+    case 'set-club':
+      S.modalClub=el.dataset.club; render(); break;
+
+    case 'save-shot':
+      if (S.modalLie) saveShot(S.modalLie, S.modalClub); break;
+  }
+});
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+S.rounds = lsLoad();
+render();
+</script>
+</body>
+</html>
